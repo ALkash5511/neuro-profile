@@ -61,7 +61,7 @@ window.NeuroModules = {};
 
 const App = {
     STORAGE_KEY: 'neuro_profile_8d_server_v1',
-    sessionAuth: null, // { code, userName, submitted }
+    sessionAuth: null,
     results: {},
     activeModule: null,
     currentTaskIndex: 0,
@@ -120,15 +120,16 @@ const App = {
         }
     },
 
-    // Сброс локальной сессии (для запуска теста с новым кодом на том же устройстве)
+    // Сброс локальной сессии (без confirm(), который может блокироваться браузером)
     resetLocalSession(isAlreadySubmitted = false) {
-        if (!isAlreadySubmitted) {
-            const ok = confirm('Выйти из текущей сессии и вернуться на экран ввода кода? Неотправленный прогресс на этом устройстве будет очищен.');
-            if (!ok) return;
+        this.clearModuleTimers();
+        try {
+            localStorage.removeItem(this.STORAGE_KEY);
+            localStorage.removeItem('neuro_profile_8d_results_v1');
+        } catch (e) {
+            console.error(e);
         }
 
-        this.clearModuleTimers();
-        localStorage.removeItem(this.STORAGE_KEY);
         this.sessionAuth = null;
         this.results = {};
         this.activeModule = null;
@@ -495,12 +496,10 @@ const App = {
     },
 
     abortModule() {
-        if (confirm('Прервать текущий модуль? Прогресс внутри этого модуля не сохранится.')) {
-            this.clearModuleTimers();
-            this.activeModule = null;
-            this.sessionLog = null;
-            this.showScreen('menu');
-        }
+        this.clearModuleTimers();
+        this.activeModule = null;
+        this.sessionLog = null;
+        this.showScreen('menu');
     },
 
     buildFullReport() {
@@ -673,4 +672,5 @@ const App = {
     }
 };
 
+window.App = App;
 document.addEventListener('DOMContentLoaded', () => App.init());

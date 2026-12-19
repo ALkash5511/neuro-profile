@@ -4,7 +4,6 @@
  * ведёт высокоточный тайминг и отправляет итоговый JSON-отчёт в Google Таблицу.
  */
 
-// ВСТАВЬ СЮДА СВОЙ URL ВЕБ-ПРИЛОЖЕНИЯ ИЗ GOOGLE APPS SCRIPT (внутри кавычек):
 const SERVER_API_URL = 'https://script.google.com/macros/s/AKfycbzs1L-al7hrxGJW3QkDsuai5y91Dr8Hq0EQDCxKMPBsOPMfa5tkieCDuJ1BJqg3vED_/exec';
 
 const MODULE_META = [
@@ -121,8 +120,35 @@ const App = {
         }
     },
 
+    // Сброс локальной сессии (для запуска теста с новым кодом на том же устройстве)
+    resetLocalSession(isAlreadySubmitted = false) {
+        if (!isAlreadySubmitted) {
+            const ok = confirm('Выйти из текущей сессии и вернуться на экран ввода кода? Неотправленный прогресс на этом устройстве будет очищен.');
+            if (!ok) return;
+        }
+
+        this.clearModuleTimers();
+        localStorage.removeItem(this.STORAGE_KEY);
+        this.sessionAuth = null;
+        this.results = {};
+        this.activeModule = null;
+        this.sessionLog = null;
+
+        const input = document.getElementById('invite-code-input');
+        const errBox = document.getElementById('auth-error-msg');
+        const btn = document.getElementById('btn-verify-code');
+        if (input) input.value = '';
+        if (errBox) errBox.style.display = 'none';
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Активировать код и войти →';
+        }
+
+        this.updateHeaderUser();
+        this.showScreen('auth');
+    },
+
     bindEvents() {
-        // Авторизация по коду
         const btnVerify = document.getElementById('btn-verify-code');
         const codeInput = document.getElementById('invite-code-input');
 
@@ -135,14 +161,12 @@ const App = {
             });
         }
 
-        // Старт модуля
         document.getElementById('btn-start-module').addEventListener('click', () => {
             if (this.activeModule) {
                 this.startModuleSession(this.activeModule.id);
             }
         });
 
-        // Шкалы оценки после модуля
         document.querySelectorAll('.rating-scale').forEach(scale => {
             const metric = scale.dataset.metric;
             scale.querySelectorAll('.rate-btn').forEach(btn => {
@@ -154,12 +178,10 @@ const App = {
             });
         });
 
-        // Сохранение оценки модуля
         document.getElementById('btn-save-feedback').addEventListener('click', () => {
             this.finalizeModuleSave();
         });
 
-        // Финальная отправка на сервер
         const btnConfirmSend = document.getElementById('btn-confirm-server-send');
         if (btnConfirmSend) {
             btnConfirmSend.addEventListener('click', () => this.sendReportToServer());
@@ -186,15 +208,19 @@ const App = {
     updateHeaderUser() {
         const actionsEl = document.getElementById('header-actions');
         const badgeEl = document.getElementById('user-display-badge');
+        const submitBtn = document.getElementById('btn-header-submit');
+
         if (this.sessionAuth && this.sessionAuth.code) {
             actionsEl.style.display = 'flex';
             badgeEl.textContent = `👤 ${this.sessionAuth.userName} (${this.sessionAuth.code})`;
+            if (submitBtn) {
+                submitBtn.style.display = this.sessionAuth.submitted ? 'none' : 'inline-flex';
+            }
         } else {
             actionsEl.style.display = 'none';
         }
     },
 
-    // --- ПРОВЕРКА ОДНОРАЗОВОГО КОДА НА СЕРВЕРЕ ---
     async verifyInviteCode() {
         const input = document.getElementById('invite-code-input');
         const errBox = document.getElementById('auth-error-msg');
@@ -238,7 +264,6 @@ const App = {
                 return;
             }
 
-            // Код валиден — создаём локальную сессию
             this.sessionAuth = {
                 code: resData.code,
                 userName: resData.userName || 'Участник',
@@ -462,7 +487,6 @@ const App = {
         this.sessionLog = null;
         this.renderMenu();
 
-        // Если пройдены все 8 модулей — сразу предлагаем экран финальной отправки
         if (Object.keys(this.results).length === MODULE_META.length) {
             this.openFinishModal();
         } else {
@@ -479,7 +503,6 @@ const App = {
         }
     },
 
-    // --- ПОДГОТОВКА И ОТПРАВКА ОТЧЁТА НА СЕРВЕР ---
     buildFullReport() {
         const completedKeys = Object.keys(this.results);
         const report = {
@@ -569,9 +592,9 @@ const App = {
                 return;
             }
 
-            // Помечаем сессию как завершённую и погашенную
             this.sessionAuth.submitted = true;
             this.saveStorage();
+            this.updateHeaderUser();
             this.showScreen('done');
 
         } catch (err) {
@@ -583,7 +606,6 @@ const App = {
         }
     },
 
-    // --- РЕЗЕРВНЫЙ ЭКСПОРТ В ФАЙЛ ---
     exportResults() {
         const completedKeys = Object.keys(this.results);
         if (completedKeys.length === 0) {
@@ -605,7 +627,6 @@ const App = {
         URL.revokeObjectURL(url);
     },
 
-    // --- УТИЛИТЫ ТАЙМЕРОВ ДЛЯ МОДУЛЕЙ ---
     registerTimeout(fn, delay) {
         const id = setTimeout(fn, delay);
         this.activeTimeouts.push(id);

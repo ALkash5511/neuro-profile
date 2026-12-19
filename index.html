@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>НейроПрофиль 8D — Когнитивная диагностика</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Верхняя панель навигации -->
+        <header class="app-header">
+            <div class="logo-block" onclick="App.goHome()">
+                <span class="logo-icon">🧠</span>
+                <div>
+                    <h1>НейроПрофиль <span class="accent">8D</span></h1>
+                    <p class="subtitle">Система диагностики врождённых способностей мозга</p>
+                </div>
+            </div>
+            <div class="header-actions" id="header-actions" style="display: none;">
+                <div class="user-badge" id="user-display-badge" title="Активный участник">👤 Участник</div>
+                <div class="progress-summary" id="global-progress">Пройдено: 0 / 8</div>
+                <button class="btn btn-primary btn-small" id="btn-header-submit" onclick="App.openFinishModal()" title="Отправить результаты на сервер">
+                    📤 Отправить
+                </button>
+                <button class="btn btn-outline btn-small" onclick="App.exportResults()" title="Скачать резервную копию JSON">
+                    📥 JSON
+                </button>
+            </div>
+        </header>
+
+        <!-- ЭКРАН 0: АВТОРИЗАЦИЯ ПО ИНДИВИДУАЛЬНОМУ КОДУ -->
+        <main id="screen-auth" class="screen active">
+            <div class="card auth-card">
+                <div class="auth-icon">🔐</div>
+                <h2>Доступ по приглашению</h2>
+                <p class="subtitle auth-desc">
+                    Введите индивидуальный одноразовый код доступа, который вы получили от организатора тестирования.
+                </p>
+                <div class="auth-form">
+                    <input type="text" id="invite-code-input" placeholder="Например: IVAN_99" autocomplete="off" autocapitalize="characters">
+                    <div id="auth-error-msg" class="auth-error" style="display: none;"></div>
+                    <button type="button" class="btn btn-primary btn-lg auth-submit-btn" id="btn-verify-code">
+                        Активировать код и войти →
+                    </button>
+                </div>
+                <div class="auth-hint">
+                    <span>💡 Прогресс сохраняется в браузере. Код погашается автоматически после финальной отправки результатов всех модулей.</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ -->
+        <main id="screen-menu" class="screen">
+            <div class="intro-banner">
+                <div class="banner-top">
+                    <div>
+                        <h2>Инструкция перед стартом</h2>
+                        <p>Пройди все <strong>8 когнитивных модулей</strong> в спокойной обстановке. Программа автоматически фиксирует <strong>точность</strong>, <strong>время первой реакции</strong> и <strong>общее время решения</strong>. После завершения всех модулей нажми кнопку отправки результатов.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-lg" id="btn-banner-submit" onclick="App.openFinishModal()">
+                        📤 Завершить и отправить результаты
+                    </button>
+                </div>
+            </div>
+            
+            <div class="modules-grid" id="modules-grid">
+                <!-- Карточки модулей генерируются автоматически через core.js -->
+            </div>
+        </main>
+
+        <!-- ЭКРАН 2: ИНСТРУКЦИЯ ПЕРЕД МОДУЛЕМ -->
+        <main id="screen-briefing" class="screen">
+            <div class="card briefing-card">
+                <span class="badge" id="briefing-code">Домен Gf</span>
+                <h2 id="briefing-title">Название модуля</h2>
+                <p id="briefing-desc" class="briefing-text">Описание модуля...</p>
+                <div class="briefing-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Заданий / этапов</span>
+                        <span class="meta-value" id="briefing-count">15</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Режим таймера</span>
+                        <span class="meta-value" id="briefing-timer-mode">Прямой отсчёт (на скорость и точность)</span>
+                    </div>
+                </div>
+                <div class="briefing-rules" id="briefing-rules"></div>
+                <div class="action-row">
+                    <button class="btn btn-secondary" onclick="App.showScreen('menu')">← Назад в меню</button>
+                    <button class="btn btn-primary btn-lg" id="btn-start-module">Начать тестирование →</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ЭКРАН 3: ИГРОВАЯ / ТЕСТОВАЯ АРЕНА -->
+        <main id="screen-arena" class="screen">
+            <div class="arena-topbar">
+                <div class="arena-info">
+                    <span id="arena-module-name" class="arena-title">Модуль 1</span>
+                    <span id="arena-step-counter" class="step-badge">Задание 1 из 15</span>
+                </div>
+                <div class="arena-timers">
+                    <div class="timer-box" title="Время на текущее задание">
+                        <span class="timer-label">Задание:</span>
+                        <span id="task-timer" class="timer-value">00:00.0</span>
+                    </div>
+                    <div class="timer-box" title="Общее время модуля">
+                        <span class="timer-label">Модуль:</span>
+                        <span id="module-timer" class="timer-value">00:00</span>
+                    </div>
+                </div>
+                <button class="btn btn-small btn-secondary" onclick="App.abortModule()">Выйти</button>
+            </div>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="arena-progress-fill" style="width: 0%;"></div>
+            </div>
+
+            <div class="arena-workspace" id="arena-workspace"></div>
+        </main>
+
+        <!-- ЭКРАН 4: СУБЪЕКТИВНАЯ ОЦЕНКА ПОСЛЕ МОДУЛЯ -->
+        <main id="screen-feedback" class="screen">
+            <div class="card feedback-card">
+                <h2>Модуль завершён!</h2>
+                <p class="subtitle">Чтобы отделить врождённую предрасположенность от простого навыка, оцени свои ощущения от этого блока:</p>
+                
+                <div class="survey-group">
+                    <label>1. Насколько <strong>легко</strong> давались задания этого модуля?</label>
+                    <div class="rating-scale" data-metric="ease">
+                        <button type="button" class="rate-btn" data-val="1">1 — Очень тяжело</button>
+                        <button type="button" class="rate-btn" data-val="2">2 — Сложно</button>
+                        <button type="button" class="rate-btn" data-val="3">3 — Средне</button>
+                        <button type="button" class="rate-btn" data-val="4">4 — Легко</button>
+                        <button type="button" class="rate-btn" data-val="5">5 — Элементарно</button>
+                    </div>
+                </div>
+
+                <div class="survey-group">
+                    <label>2. Насколько <strong>интересно и азартно</strong> было решать эти задачи?</label>
+                    <div class="rating-scale" data-metric="interest">
+                        <button type="button" class="rate-btn" data-val="1">1 — Скучно / раздражало</button>
+                        <button type="button" class="rate-btn" data-val="2">2 — Так себе</button>
+                        <button type="button" class="rate-btn" data-val="3">3 — Нормально</button>
+                        <button type="button" class="rate-btn" data-val="4">4 — Интересно</button>
+                        <button type="button" class="rate-btn" data-val="5">5 — Затянуло с головой</button>
+                    </div>
+                </div>
+
+                <div class="survey-group">
+                    <label>3. Уровень <strong>умственной усталости</strong> прямо сейчас:</label>
+                    <div class="rating-scale" data-metric="fatigue">
+                        <button type="button" class="rate-btn" data-val="1">1 — Голова свежая</button>
+                        <button type="button" class="rate-btn" data-val="2">2 — Лёгкое напряжение</button>
+                        <button type="button" class="rate-btn" data-val="3">3 — Умеренно устал</button>
+                        <button type="button" class="rate-btn" data-val="4">4 — Сильно утомился</button>
+                        <button type="button" class="rate-btn" data-val="5">5 — Мозг кипит</button>
+                    </div>
+                </div>
+
+                <div class="survey-group">
+                    <label for="user-comment">Заметки по модулю (необязательно — например, если отвлёкся или заметил особенность):</label>
+                    <textarea id="user-comment" rows="2" placeholder="Например: на 7 задаче отвлекли на 10 секунд..."></textarea>
+                </div>
+
+                <div class="action-row">
+                    <button class="btn btn-primary btn-lg" id="btn-save-feedback">Сохранить и вернуться в меню</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ЭКРАН 5: ФИНАЛЬНАЯ ОТПРАВКА НА СЕРВЕР -->
+        <main id="screen-submit" class="screen">
+            <div class="card submit-card">
+                <h2>Отправка результатов на сервер</h2>
+                <p class="subtitle" id="submit-status-desc">
+                    Проверьте готовность перед отправкой. После отправки ваш индивидуальный код доступа будет погашен, а результаты поступят организатору на расшифровку.
+                </p>
+                <div class="briefing-meta" style="margin-top: 20px;">
+                    <div class="meta-item">
+                        <span class="meta-label">Участник / Код</span>
+                        <span class="meta-value" id="submit-user-info">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Пройдено модулей</span>
+                        <span class="meta-value" id="submit-modules-count">0 из 8</span>
+                    </div>
+                </div>
+                <div id="submit-warning-box" class="briefing-rules" style="display: none;"></div>
+                <div id="submit-server-msg" class="auth-error" style="display: none; margin-top: 16px;"></div>
+                <div class="action-row">
+                    <button type="button" class="btn btn-secondary" onclick="App.showScreen('menu')">← Вернуться к тестам</button>
+                    <button type="button" class="btn btn-primary btn-lg" id="btn-confirm-server-send">
+                        🚀 Подтвердить и отправить
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- ЭКРАН 6: УСПЕШНОЕ ЗАВЕРШЕНИЕ -->
+        <main id="screen-done" class="screen">
+            <div class="card auth-card">
+                <div class="auth-icon">✅</div>
+                <h2>Результаты успешно отправлены!</h2>
+                <p class="subtitle auth-desc">
+                    Ваш код доступа погашен, а полная телеметрия сохранена на сервере. Сообщите организатору в Telegram, что вы завершили диагностику, чтобы получить подробный разбор вашего когнитивного профиля.
+                </p>
+                <div style="margin-top: 24px;">
+                    <button type="button" class="btn btn-outline" onclick="App.exportResults()">
+                        📥 Скачать копию отчёта себе (JSON)
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="core.js"></script>
+    <script src="module_1.js"></script>
+    <script src="module_2.js"></script>
+    <script src="module_3.js"></script>
+    <script src="module_4.js"></script>
+    <script src="module_5.js"></script>
+    <script src="module_6.js"></script>
+    <script src="module_7.js"></script>
+    <script src="module_8.js"></script>
+</body>
+</html>

@@ -1,7 +1,5 @@
 /**
- * НейроПрофиль 8D — Серверное ядро платформы (core.js)
- * Проверяет одноразовые коды доступа через Google Apps Script,
- * ведёт высокоточный тайминг и отправляет итоговый JSON-отчёт в Google Таблицу.
+ * НейроПрофиль 8D — Серверное ядро платформы (core.js v3)
  */
 
 const SERVER_API_URL = 'https://script.google.com/macros/s/AKfycbzs1L-al7hrxGJW3QkDsuai5y91Dr8Hq0EQDCxKMPBsOPMfa5tkieCDuJ1BJqg3vED_/exec';
@@ -67,7 +65,6 @@ const App = {
     currentTaskIndex: 0,
     sessionLog: null,
 
-    // Таймеры
     moduleStartTime: 0,
     taskStartTime: 0,
     firstActionTime: null,
@@ -75,7 +72,6 @@ const App = {
     activeTimeouts: [],
     activeIntervals: [],
 
-    // Опросник
     feedbackData: { ease: null, interest: null, fatigue: null },
 
     init() {
@@ -103,7 +99,6 @@ const App = {
                 this.results = parsed.results || {};
             }
         } catch (e) {
-            console.error('Ошибка чтения localStorage:', e);
             this.sessionAuth = null;
             this.results = {};
         }
@@ -115,20 +110,14 @@ const App = {
                 sessionAuth: this.sessionAuth,
                 results: this.results
             }));
-        } catch (e) {
-            console.error('Ошибка сохранения в localStorage:', e);
-        }
+        } catch (e) {}
     },
 
-    // Сброс локальной сессии (без confirm(), который может блокироваться браузером)
-    resetLocalSession(isAlreadySubmitted = false) {
+    resetLocalSession() {
         this.clearModuleTimers();
         try {
-            localStorage.removeItem(this.STORAGE_KEY);
-            localStorage.removeItem('neuro_profile_8d_results_v1');
-        } catch (e) {
-            console.error(e);
-        }
+            localStorage.clear();
+        } catch (e) {}
 
         this.sessionAuth = null;
         this.results = {};
@@ -150,23 +139,37 @@ const App = {
     },
 
     bindEvents() {
-        const btnVerify = document.getElementById('btn-verify-code');
-        const codeInput = document.getElementById('invite-code-input');
+        const onClick = (id, fn) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('click', fn);
+        };
 
-        if (btnVerify) {
-            btnVerify.addEventListener('click', () => this.verifyInviteCode());
-        }
+        onClick('logo-home-btn', () => this.goHome());
+        onClick('btn-header-submit', () => this.openFinishModal());
+        onClick('btn-header-export', () => this.exportResults());
+        onClick('btn-header-logout', () => this.resetLocalSession());
+        onClick('btn-banner-submit', () => this.openFinishModal());
+        onClick('btn-briefing-back', () => this.showScreen('menu'));
+        onClick('btn-arena-abort', () => this.abortModule());
+        onClick('btn-submit-back', () => this.showScreen('menu'));
+        onClick('btn-done-export', () => this.exportResults());
+        onClick('btn-done-new-session', () => this.resetLocalSession());
+        onClick('btn-verify-code', () => this.verifyInviteCode());
+        onClick('btn-confirm-server-send', () => this.sendReportToServer());
+        onClick('btn-save-feedback', () => this.finalizeModuleSave());
+
+        onClick('btn-start-module', () => {
+            if (this.activeModule) {
+                this.startModuleSession(this.activeModule.id);
+            }
+        });
+
+        const codeInput = document.getElementById('invite-code-input');
         if (codeInput) {
             codeInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') this.verifyInviteCode();
             });
         }
-
-        document.getElementById('btn-start-module').addEventListener('click', () => {
-            if (this.activeModule) {
-                this.startModuleSession(this.activeModule.id);
-            }
-        });
 
         document.querySelectorAll('.rating-scale').forEach(scale => {
             const metric = scale.dataset.metric;
@@ -178,15 +181,6 @@ const App = {
                 });
             });
         });
-
-        document.getElementById('btn-save-feedback').addEventListener('click', () => {
-            this.finalizeModuleSave();
-        });
-
-        const btnConfirmSend = document.getElementById('btn-confirm-server-send');
-        if (btnConfirmSend) {
-            btnConfirmSend.addEventListener('click', () => this.sendReportToServer());
-        }
     },
 
     goHome() {
@@ -236,12 +230,6 @@ const App = {
             return;
         }
 
-        if (!SERVER_API_URL || SERVER_API_URL.includes('ВСТАВЬ_СЮДА')) {
-            errBox.textContent = 'Ошибка настройки: организатор ещё не указал ссылку SERVER_API_URL в файле core.js.';
-            errBox.style.display = 'block';
-            return;
-        }
-
         btn.disabled = true;
         btn.textContent = 'Проверка кода...';
 
@@ -276,8 +264,7 @@ const App = {
             this.showScreen('menu');
 
         } catch (err) {
-            console.error(err);
-            errBox.textContent = 'Не удалось связаться с сервером. Проверьте интернет-соединение или настройки доступа Google Apps Script.';
+            errBox.textContent = 'Не удалось связаться с сервером. Проверьте интернет-соединение.';
             errBox.style.display = 'block';
             btn.disabled = false;
             btn.textContent = 'Активировать код и войти →';
@@ -597,8 +584,7 @@ const App = {
             this.showScreen('done');
 
         } catch (err) {
-            console.error(err);
-            errBox.textContent = 'Сбой сети при отправке отчёта. Проверьте интернет и попробуйте нажать кнопку ещё раз (или скачайте резервную копию JSON).';
+            errBox.textContent = 'Сбой сети при отправке отчёта. Проверьте интернет и попробуйте нажать кнопку ещё раз.';
             errBox.style.display = 'block';
             btn.disabled = false;
             btn.textContent = '🚀 Подтвердить и отправить';
@@ -672,5 +658,4 @@ const App = {
     }
 };
 
-window.App = App;
 document.addEventListener('DOMContentLoaded', () => App.init());

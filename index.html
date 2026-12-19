@@ -10,7 +10,7 @@
     <div class="app-container">
         <!-- Верхняя панель навигации -->
         <header class="app-header">
-            <div class="logo-block" onclick="App.goHome()">
+            <div class="logo-block" id="logo-home-btn">
                 <span class="logo-icon">🧠</span>
                 <div>
                     <h1>НейроПрофиль <span class="accent">8D</span></h1>
@@ -20,13 +20,13 @@
             <div class="header-actions" id="header-actions" style="display: none;">
                 <div class="user-badge" id="user-display-badge" title="Активный участник">👤 Участник</div>
                 <div class="progress-summary" id="global-progress">Пройдено: 0 / 8</div>
-                <button class="btn btn-primary btn-small" id="btn-header-submit" onclick="App.openFinishModal()" title="Отправить результаты на сервер">
+                <button type="button" class="btn btn-primary btn-small" id="btn-header-submit" title="Отправить результаты на сервер">
                     📤 Отправить
                 </button>
-                <button class="btn btn-outline btn-small" onclick="App.exportResults()" title="Скачать резервную копию JSON">
+                <button type="button" class="btn btn-outline btn-small" id="btn-header-export" title="Скачать резервную копию JSON">
                     📥 JSON
                 </button>
-                <button class="btn btn-secondary btn-small" onclick="App.resetLocalSession(false)" title="Выйти из текущей сессии и ввести другой код">
+                <button type="button" class="btn btn-secondary btn-small" id="btn-header-logout" title="Выйти из текущей сессии и ввести другой код">
                     🚪 Выйти
                 </button>
             </div>
@@ -61,15 +61,13 @@
                         <h2>Инструкция перед стартом</h2>
                         <p>Пройди все <strong>8 когнитивных модулей</strong> в спокойной обстановке. Программа автоматически фиксирует <strong>точность</strong>, <strong>время первой реакции</strong> и <strong>общее время решения</strong>. После завершения всех модулей нажми кнопку отправки результатов.</p>
                     </div>
-                    <button type="button" class="btn btn-primary btn-lg" id="btn-banner-submit" onclick="App.openFinishModal()">
+                    <button type="button" class="btn btn-primary btn-lg" id="btn-banner-submit">
                         📤 Завершить и отправить результаты
                     </button>
                 </div>
             </div>
             
-            <div class="modules-grid" id="modules-grid">
-                <!-- Карточки модулей генерируются автоматически через core.js -->
-            </div>
+            <div class="modules-grid" id="modules-grid"></div>
         </main>
 
         <!-- ЭКРАН 2: ИНСТРУКЦИЯ ПЕРЕД МОДУЛЕМ -->
@@ -90,8 +88,8 @@
                 </div>
                 <div class="briefing-rules" id="briefing-rules"></div>
                 <div class="action-row">
-                    <button class="btn btn-secondary" onclick="App.showScreen('menu')">← Назад в меню</button>
-                    <button class="btn btn-primary btn-lg" id="btn-start-module">Начать тестирование →</button>
+                    <button type="button" class="btn btn-secondary" id="btn-briefing-back">← Назад в меню</button>
+                    <button type="button" class="btn btn-primary btn-lg" id="btn-start-module">Начать тестирование →</button>
                 </div>
             </div>
         </main>
@@ -113,7 +111,7 @@
                         <span id="module-timer" class="timer-value">00:00</span>
                     </div>
                 </div>
-                <button class="btn btn-small btn-secondary" onclick="App.abortModule()">Выйти</button>
+                <button type="button" class="btn btn-small btn-secondary" id="btn-arena-abort">Выйти</button>
             </div>
 
             <div class="progress-bar-container">
@@ -168,7 +166,7 @@
                 </div>
 
                 <div class="action-row">
-                    <button class="btn btn-primary btn-lg" id="btn-save-feedback">Сохранить и вернуться в меню</button>
+                    <button type="button" class="btn btn-primary btn-lg" id="btn-save-feedback">Сохранить и вернуться в меню</button>
                 </div>
             </div>
         </main>
@@ -193,7 +191,7 @@
                 <div id="submit-warning-box" class="briefing-rules" style="display: none;"></div>
                 <div id="submit-server-msg" class="auth-error" style="display: none; margin-top: 16px;"></div>
                 <div class="action-row">
-                    <button type="button" class="btn btn-secondary" onclick="App.showScreen('menu')">← Вернуться к тестам</button>
+                    <button type="button" class="btn btn-secondary" id="btn-submit-back">← Вернуться к тестам</button>
                     <button type="button" class="btn btn-primary btn-lg" id="btn-confirm-server-send">
                         🚀 Подтвердить и отправить
                     </button>
@@ -210,10 +208,10 @@
                     Ваш код доступа погашен, а полная телеметрия сохранена на сервере. Сообщите организатору в Telegram, что вы завершили диагностику, чтобы получить подробный разбор вашего когнитивного профиля.
                 </p>
                 <div style="margin-top: 24px; display: flex; flex-direction: column; gap: 12px;">
-                    <button type="button" class="btn btn-outline" onclick="App.exportResults()">
+                    <button type="button" class="btn btn-outline" id="btn-done-export">
                         📥 Скачать копию отчёта себе (JSON)
                     </button>
-                    <button type="button" class="btn btn-primary" onclick="App.resetLocalSession(true)">
+                    <button type="button" class="btn btn-primary" id="btn-done-new-session">
                         🔄 Начать новую сессию (Ввести другой код)
                     </button>
                 </div>
@@ -221,14 +219,14 @@
         </main>
     </div>
 
-    <script src="core.js"></script>
-    <script src="module_1.js"></script>
-    <script src="module_2.js"></script>
-    <script src="module_3.js"></script>
-    <script src="module_4.js"></script>
-    <script src="module_5.js"></script>
-    <script src="module_6.js"></script>
-    <script src="module_7.js"></script>
-    <script src="module_8.js"></script>
+    <script src="core.js?v=3"></script>
+    <script src="module_1.js?v=3"></script>
+    <script src="module_2.js?v=3"></script>
+    <script src="module_3.js?v=3"></script>
+    <script src="module_4.js?v=3"></script>
+    <script src="module_5.js?v=3"></script>
+    <script src="module_6.js?v=3"></script>
+    <script src="module_7.js?v=3"></script>
+    <script src="module_8.js?v=3"></script>
 </body>
 </html>
